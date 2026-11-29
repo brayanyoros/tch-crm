@@ -3,7 +3,11 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-export const metadata: Metadata = { title: "CRM · TCH Experiência", icons: "/brand/icone.png" };
+export const metadata: Metadata = {
+  title: "CRM · TCH Experiência",
+  icons: "/brand/icone.png",
+  other: { "facebook-domain-verification": "5olsjozr26pwabishs3rkqr5e5k1zk" },
+};
 
 // Roda antes da primeira pintura: evita flash do tema errado.
 const themeScript = `try{var u=localStorage.getItem("tch-user");if(localStorage.getItem("tch-theme-"+u)==="dark")document.documentElement.classList.add("dark")}catch(e){}`;

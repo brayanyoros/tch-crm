@@ -14,6 +14,10 @@ export async function login(email: string, password: string): Promise<User> {
 }
 /** Sempre responde igual, exista ou não a conta. */
 export async function requestPasswordLink(email: string) { if (REMOTE) return R.requestPasswordLink(email); void email; await wait(); }
+export async function setPassword(password: string): Promise<User> {
+  if (REMOTE) return R.setPassword(password);
+  await wait(); return { ...me() };
+}
 export const getUserSync = (id: string) => db.users.find((u) => u.id === id && u.active) ?? null;
 export async function updateProfile(patch: Partial<Pick<User, "name" | "photo" | "notify">>) { if (REMOTE) return R.updateProfile(patch); await wait(); Object.assign(me(), patch); changed(); }
 export async function inviteUser(email: string, role: Role) {

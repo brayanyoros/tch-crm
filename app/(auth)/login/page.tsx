@@ -1,16 +1,18 @@
 "use client";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, ChevronDown, Eye, EyeOff } from "lucide-react";
-import { login, requestPasswordLink } from "@/lib/data/repositories";
+import { login, requestPasswordLink, setPassword } from "@/lib/data/repositories";
+import { REMOTE, sb } from "@/lib/supabase/client";
 import { useApp } from "@/store/app";
 
 const schema = z.object({ email: z.email("Informe um e-mail válido."), password: z.string().min(4, "A senha tem ao menos 4 caracteres.") });
 const reset = schema.pick({ email: true });
+const newPass = z.object({ password: z.string().min(8, "Use ao menos 8 caracteres."), confirm: z.string() }).refine((v) => v.password === v.confirm, { path: ["confirm"], message: "As senhas não conferem." });
 /* Só em desenvolvimento ou com NEXT_PUBLIC_DEMO_ACCESS=1. Sem isso, o build descarta esta lista. */
 const DEMO = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_DEMO_ACCESS === "1"
   ? [{ email: "ana@tchexperiencia.com.br", name: "Ana Ribeiro", role: "Vendedora" }, { email: "rafael@tchexperiencia.com.br", name: "Rafael Monteiro", role: "Gestor" }, { email: "brayan@tchexperiencia.com.br", name: "Brayan", role: "Administrador" }]
@@ -92,8 +94,36 @@ function Forgot({ onBack }: { onBack: () => void }) {
     </>
   );
 }
+function NewPassword({ invite }: { invite: boolean }) {
+  const router = useRouter(), signIn = useApp((s) => s.signIn);
+  const f = useForm({ resolver: zodResolver(newPass), defaultValues: { password: "", confirm: "" } });
+  const { errors, isSubmitting } = f.formState;
+  const save = f.handleSubmit(async (v) => {
+    try { const u = await setPassword(v.password); signIn(u.id); router.push("/insights"); }
+    catch (e) { f.setError("root", { message: e instanceof Error ? e.message : "Não foi possível salvar a senha." }); }
+  });
+  return (
+    <>
+      <Heading title={invite ? "Crie sua senha" : "Defina a senha nova"} text="Ela vale para os próximos acessos ao CRM." />
+      <form noValidate method="post" className="flex flex-col gap-5" onSubmit={save}>
+        <LoginField label="Senha nova" type="password" autoFocus autoComplete="new-password" readOnly={isSubmitting} error={errors.password?.message} {...f.register("password")} />
+        <LoginField label="Repita a senha" type="password" autoComplete="new-password" readOnly={isSubmitting} error={errors.confirm?.message} {...f.register("confirm")} />
+        {errors.root && <p role="alert" className="text-[13px] text-alert">{errors.root.message}</p>}
+        <Submit busy={isSubmitting} idle="Salvar e entrar" loading="Salvando…" />
+      </form>
+    </>
+  );
+}
 export default function LoginPage() {
   const [forgot, setForgot] = useState(false);
+  const [link, setLink] = useState<"" | "invite" | "recovery">("");
+  useEffect(() => { // link do e-mail (convite ou recuperação) chega como /login#...&type=...
+    const t = new URLSearchParams(location.hash.slice(1)).get("type");
+    if (t === "invite" || t === "recovery") setLink(t);
+    if (!REMOTE) return;
+    const { data } = sb().auth.onAuthStateChange((e) => { if (e === "PASSWORD_RECOVERY") setLink("recovery"); });
+    return () => data.subscription.unsubscribe();
+  }, []);
   return (
     <main className="login-screen min-h-dvh bg-bg text-tx min-[900px]:grid min-[900px]:grid-cols-[55fr_45fr]">
       <section aria-label="TCH Experiência" className="relative hidden flex-col justify-between gap-16 overflow-hidden bg-side p-12 min-[900px]:flex xl:p-16">
@@ -109,7 +139,7 @@ export default function LoginPage() {
       <section aria-label="Acesso" className="flex min-h-dvh flex-col items-center border-line px-6 pb-6 pt-12 min-[900px]:min-h-0 min-[900px]:border-l">
         <div className="my-auto w-full max-w-[372px]">
           <Image src="/brand/logo-horizontal.png" alt="TCH Experiência" width={640} height={111} priority className="mb-8 min-[900px]:hidden" style={{ width: 184, height: "auto" }} />
-          {forgot ? <Forgot onBack={() => setForgot(false)} /> : <SignIn onForgot={() => setForgot(true)} />}
+          {link ? <NewPassword invite={link === "invite"} /> : forgot ? <Forgot onBack={() => setForgot(false)} /> : <SignIn onForgot={() => setForgot(true)} />}
         </div>
         <footer className="pt-12 text-[12px] leading-4 text-tx2">TCH Experiência · Gestão comercial</footer>
       </section>

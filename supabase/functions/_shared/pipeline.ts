@@ -20,7 +20,7 @@ async function call<T>(db: Db, fn: string, args: Record<string, unknown>): Promi
 }
 
 // ---------------------------------------------------------------- canais e tokens (cache curto por instância)
-interface ChannelRow { id: string; type: "whatsapp" | "instagram"; phone_number_id: string | null; waba_id: string | null; ig_user_id: string | null; page_id: string | null; ig_api: "instagram_login" | "facebook_login"; status: string }
+interface ChannelRow { id: string; type: "whatsapp" | "instagram"; phone_number_id: string | null; waba_id: string | null; ig_user_id: string | null; page_id: string | null; ig_api: "instagram_login" | "facebook_login" | "unified_login"; status: string }
 const cache = new Map<string, { at: number; value: unknown }>();
 async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
@@ -121,7 +121,7 @@ async function handleEvent(db: Db, ev: InboundEvent, stats: Record<string, numbe
 async function fillInstagramProfile(db: Db, channel: ChannelRow, igsid: string, contactId: string, log: Logger) {
   try {
     const token = await channelToken(db, channel.id, "instagram");
-    const host = channel.ig_api === "facebook_login" ? "graph.facebook.com" : "graph.instagram.com";
+    const host = channel.ig_api === "instagram_login" ? "graph.instagram.com" : "graph.facebook.com";
     const p = await graphFetch<{ name?: string; username?: string }>({ url: `https://${host}/${GRAPH_VERSION}/${igsid}?fields=name,username`, token, timeoutMs: 8000 });
     await call(db, "svc_set_contact_profile", { p_contact_id: contactId, p_name: p.name ?? p.username ?? null, p_username: p.username ?? null });
   } catch (e) {

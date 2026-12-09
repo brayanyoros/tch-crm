@@ -397,7 +397,7 @@ export async function sendMessage(conversationId: string, p: SendPayload) {
 }
 
 /* Canais (admin): identificadores públicos na tabela, token só no Vault via RPC. */
-export interface NewChannelInput { type: "whatsapp" | "instagram"; name: string; handle: string; phoneNumberId?: string; wabaId?: string; igUserId?: string; pageId?: string; igApi?: "instagram_login" | "facebook_login"; token?: string }
+export interface NewChannelInput { type: "whatsapp" | "instagram"; name: string; handle: string; phoneNumberId?: string; wabaId?: string; igUserId?: string; pageId?: string; igApi?: "instagram_login" | "facebook_login" | "unified_login"; token?: string }
 export async function addChannel(p: NewChannelInput) {
   const row: Record<string, unknown> = p.type === "whatsapp"
     ? { type: p.type, name: p.name, handle: p.handle, status: p.token ? "conectado" : "pendente", phone_number_id: p.phoneNumberId, waba_id: p.wabaId }

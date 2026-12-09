@@ -264,7 +264,8 @@ export async function updateSettings(patch: Partial<Settings>) {
   if (Object.keys(rest).length) await rpc("update_settings", { p_patch: rest });
   await refresh("catalog");
 }
-export async function saveStages(next: Stage[]) { await rpc("save_stages", { p_stages: next.map((s) => ({ id: s.id || null, name: s.name, chance: s.chance })) }); await refresh("catalog", "deals"); }
+/** Etapa nova chega com id provisório; só ids de verdade (uuid) seguem para o banco. */
+export async function saveStages(next: Stage[]) { await rpc("save_stages", { p_stages: next.map((s) => ({ id: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.id) ? s.id : null, name: s.name, chance: s.chance })) }); await refresh("catalog", "deals"); }
 export async function createTag(name: string, color: TagColor): Promise<Tag> {
   const { data, error } = await sb().from("tags").insert({ name: name.trim(), color }).select("id, name, color").single();
   if (error) throw error.code === "23505" ? new Error("Já existe uma tag com este nome.") : friendly(error);

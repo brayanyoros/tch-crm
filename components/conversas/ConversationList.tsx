@@ -37,7 +37,7 @@ export function ConversationList({ q, activeId }: { q: Query<ConversationView[]>
               <Initials name={v.contact.name} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2"><span className={`min-w-0 flex-1 truncate ${v.unread ? "font-semibold" : "font-medium"}`}>{v.contact.name}</span><span className={`t-meta tnum ${v.unread ? "text-alert" : "text-tx2"}`}>{v.last && listTime(v.last.at)}</span></div>
-                <p className={`truncate text-[12.5px] leading-[18px] ${v.unread ? "text-tx" : "text-tx2"}`}>{preview(v)}</p>
+                <p className={`truncate text-[12.5px] leading-[18px] ${v.unread ? "text-tx" : "text-tx2"}`}><span data-no-i18n={v.last ? true : undefined}>{preview(v)}</span></p>
                 <div className="mt-1.5 flex items-center gap-2"><ChannelIcon type={v.channel} size={13} />{v.closed ? <Pill>Encerrada</Pill> : v.deal ? <StagePill id={v.deal.stageId} index={v.deal.stageIndex} name={v.deal.stage.name} /> : <Pill>Sem negócio</Pill>}<span className="ml-auto flex items-center gap-1.5"><Badge n={v.unread} label={`${v.unread} não lidas`} /><Avatar user={v.owner} size={20} /></span></div>
               </div>
             </Link>

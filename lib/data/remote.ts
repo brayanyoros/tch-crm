@@ -221,12 +221,15 @@ export async function signIn(email: string, password: string): Promise<User> {
 export async function signOut() { live?.unsubscribe(); live = null; await sb().auth.signOut(); }
 /** Link de convite/recuperação: a sessão já veio na URL; só grava a senha nova. */
 export async function setPassword(password: string): Promise<User> {
-  const { error } = await sb().auth.updateUser({ password });
-  if (error) throw new Error(error.code === "same_password" ? "Use uma senha diferente da anterior." : error.code === "weak_password" ? "Senha fraca. Use ao menos 8 caracteres, com letras e números." : "Link expirado ou inválido. Peça um novo em “Esqueci minha senha”.");
+  const { error } = await sb().auth.updateUser({ password, data: { must_change_password: false } });
+  if (error) throw new Error(error.code === "same_password" ? "Use uma senha diferente da anterior." : error.code === "weak_password" ? "Senha fraca. Use 10+ caracteres com maiúscula, minúscula e número." : "Link expirado ou inválido. Peça um novo em “Esqueci minha senha”.");
   const me = await hydrate();
   if (!me) throw new Error("Seu acesso está desativado. Fale com o administrador.");
   return me;
 }
+/** Entrou com senha provisória definida pelo admin? */
+export async function mustChangePassword() { const { data } = await sb().auth.getSession(); return !!data.session?.user.user_metadata?.must_change_password; }
+export async function setTempPassword(id: string, password: string) { await edge("admin-users", { action: "password", user_id: id, password }); }
 export async function requestPasswordLink(email: string) {
   await sb().auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${location.origin}/login` }); // mesma resposta exista ou não a conta
 }

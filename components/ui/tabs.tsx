@@ -7,10 +7,10 @@ export interface TabDef { id: string; label: string; count?: number }
 export function Tabs({ tabs, value, onChange, label, className = "" }: { tabs: TabDef[]; value: string; onChange: (id: string) => void; label: string; className?: string }) {
   return (
     <T.Root value={value} onValueChange={onChange} activationMode="manual">
-      <T.List aria-label={label} className={`flex gap-5 overflow-x-auto border-b ${className}`}>
+      <T.List aria-label={label} className={`flex gap-2 overflow-x-auto py-1 ${className}`}>
         {tabs.map((t) => (
-          <T.Trigger key={t.id} value={t.id} className="relative flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] text-tx2 outline-offset-[-2px] transition-colors hover:text-tx data-[state=active]:font-semibold data-[state=active]:text-tx data-[state=active]:after:absolute data-[state=active]:after:inset-x-0 data-[state=active]:after:bottom-0 data-[state=active]:after:h-0.5 data-[state=active]:after:bg-gold">
-            {t.label}{t.count !== undefined && <span className="tnum t-meta text-tx2">{t.count}</span>}
+          <T.Trigger key={t.id} value={t.id} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border bg-surface px-4 text-[13px] text-tx2 outline-offset-2 transition-colors hover:text-tx data-[state=active]:border-inv data-[state=active]:bg-inv data-[state=active]:font-semibold data-[state=active]:text-oninv">
+            {t.label}{t.count !== undefined && <span className="tnum t-meta opacity-70">{t.count}</span>}
           </T.Trigger>
         ))}
       </T.List>
@@ -19,8 +19,8 @@ export function Tabs({ tabs, value, onChange, label, className = "" }: { tabs: T
 }
 export function Segmented<V extends string>({ options, value, onChange, label }: { options: { value: V; label: ReactNode; aria?: string }[]; value: V; onChange: (v: V) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex shrink-0 rounded-ctl border bg-surface2 p-0.5">
-      {options.map((o) => <button key={o.value} type="button" aria-label={o.aria} aria-pressed={o.value === value} onClick={() => onChange(o.value)} className={`inline-flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-tag px-2.5 text-[12px] transition-colors ${o.value === value ? "bg-surface font-semibold text-tx outline-1 outline-line" : "text-tx2 hover:text-tx"}`}>{o.label}</button>)}
+    <div role="group" aria-label={label} className="inline-flex shrink-0 rounded-full border bg-surface p-0.5">
+      {options.map((o) => <button key={o.value} type="button" aria-label={o.aria} aria-pressed={o.value === value} onClick={() => onChange(o.value)} className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] transition-colors ${o.value === value ? "bg-inv font-semibold text-oninv" : "text-tx2 hover:text-tx"}`}>{o.label}</button>)}
     </div>
   );
 }

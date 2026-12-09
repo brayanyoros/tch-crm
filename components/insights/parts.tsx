@@ -41,7 +41,7 @@ export interface Stat { label: string; value: ReactNode; note?: ReactNode; chang
 /** Faixa de números em linha, separados por fios verticais. */
 export function StatStrip({ stats }: { stats: Stat[] }) {
   return (
-    <div className="grid grid-cols-2 overflow-hidden rounded-card border border-line border-t-tx bg-surface lg:flex">
+    <div className="grid grid-cols-2 overflow-hidden rounded-card border border-line bg-surface lg:flex">
       {stats.map((s) => (
         <div key={s.label} className="relative min-w-0 border-b px-4 py-4 odd:border-r lg:flex-1 lg:border-b-0 lg:border-r lg:px-6 lg:last:border-r-0">
           {s.highlight && <span aria-hidden className="absolute inset-x-0 -top-0.5 h-0.5 bg-gold" />}
@@ -61,7 +61,7 @@ export function BarList({ bars, width = 148 }: { bars: Bar[]; width?: number }) 
       {bars.map((b) => (
         <li key={b.key}>
           <button type="button" disabled={!b.deals} title={`${b.title}: ${b.text}`} onClick={() => b.deals && drill(b.title, b.deals)} className="grid w-full items-center gap-3 rounded-tag py-1 text-left hover:bg-bg2 disabled:cursor-default" style={{ gridTemplateColumns: `minmax(84px, ${width}px) 1fr auto` }}>
-            <span className="truncate">{b.label}</span><span className="h-4"><span className={`block h-full rounded-r-tag ${b.strong ? "bg-gold" : "bg-tx2"}`} style={{ width: `${(b.value / max) * 100}%`, minWidth: b.value ? 2 : 0 }} /></span><span className="t-val min-w-14 text-right">{b.text}</span>
+            <span className="truncate">{b.label}</span><span className="h-3 rounded-full" style={{ backgroundImage: "repeating-linear-gradient(135deg, var(--line2) 0 1px, transparent 1px 5px)" }}><span className={`block h-full rounded-full ${b.strong ? "bg-gold" : "bg-gold/50"}`} style={{ width: `${(b.value / max) * 100}%`, minWidth: b.value ? 6 : 0 }} /></span><span className="t-val min-w-14 text-right">{b.text}</span>
           </button>
         </li>
       ))}

@@ -11,7 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Plus, UserPlus } from "lucide-react";
 import { REMOTE } from "@/lib/supabase/client";
-import { addChannel, deleteChannel, getSettings, inviteUser, setChannelActive, setChannelToken, listSellers, listUsers, updateProfile, updateSettings, updateUser } from "@/lib/data/repositories";
+import { addChannel, deleteChannel, getSettings, inviteUser, setChannelActive, setTempPassword, setChannelToken, listSellers, listUsers, updateProfile, updateSettings, updateUser } from "@/lib/data/repositories";
 import type { Channel, Role, Settings, User } from "@/lib/data/types";
 import { useQuery } from "@/lib/useQuery";
 import { attempt, toast, useApp } from "@/store/app";
@@ -44,17 +44,20 @@ export function Perfil() {
   );
 }
 export function Usuarios() {
-  const me = useApp((s) => s.user)!, q = useQuery(listUsers), [open, setOpen] = useState(false);
+  const me = useApp((s) => s.user)!, q = useQuery(listUsers), [open, setOpen] = useState(false), [temp, setTemp] = useState<User | null>(null);
+  const tp = useForm({ resolver: zodResolver(z.object({ password: z.string().min(10, "Use ao menos 10 caracteres.").regex(/[a-z]/, "Inclua uma letra minúscula.").regex(/[A-Z]/, "Inclua uma letra maiúscula.").regex(/[0-9]/, "Inclua um número.").max(72) })), defaultValues: { password: "" } });
   const f = useForm({ resolver: zodResolver(z.object({ email: z.email("Informe um e-mail válido."), role: z.enum(["vendedor", "gestor", "admin"]) })), defaultValues: { email: "", role: "vendedor" as Role } });
   const cols: Col<User>[] = [
     { key: "n", label: "Nome", render: (u) => <span className={`inline-flex items-center gap-2 ${u.active ? "" : "text-tx2"}`}><Avatar user={u} size={24} />{u.name}</span>, sort: (u) => u.name }, { key: "e", label: "E-mail", render: (u) => <span className="text-tx2">{u.email}</span> },
     { key: "r", label: "Papel", sort: (u) => u.role, render: (u) => u.id === me.id ? ROLE_LABEL[u.role] : <Select aria-label={`Papel de ${u.name}`} className="!w-40" options={ROLES} value={u.role} onChange={(x) => void attempt(updateUser(u.id, { role: x.target.value as Role }), "Papel atualizado")} /> },
     { key: "s", label: "Acesso", render: (u) => u.id === me.id ? <span className="text-tx2">Você</span> : <Button size="sm" variant={u.active ? "danger" : "outline"} onClick={() => void attempt(updateUser(u.id, { active: !u.active }), u.active ? `${u.name} sem acesso` : `${u.name} com acesso`)}>{u.active ? "Desativar" : "Reativar"}</Button> },
+    { key: "p", label: "Senha", render: (u) => u.id === me.id || !u.active ? null : <Button size="sm" variant="outline" onClick={() => { tp.reset(); setTemp(u); }}>Senha provisória</Button> },
   ];
   return (
     <Section title="Equipe" aside={<Button size="sm" variant="primary" icon={UserPlus} onClick={() => setOpen(true)}>Convidar</Button>}>
       <Loaded q={q}>{(l) => <Table caption="Usuários" cols={cols} rows={l} />}</Loaded>
       <Dialog open={open} onClose={() => setOpen(false)} title="Convidar por e-mail" width={420} footer={<><Button onClick={() => setOpen(false)}>Cancelar</Button><Button variant="primary" onClick={f.handleSubmit(async (v) => { if (await attempt(inviteUser(v.email, v.role), "Convite enviado")) { f.reset(); setOpen(false); } })}>Enviar convite</Button></>}><Field label="E-mail" error={f.formState.errors.email?.message}><Input autoFocus type="email" {...f.register("email")} /></Field><Field label="Papel"><Select options={ROLES} {...f.register("role")} /></Field></Dialog>
+      <Dialog open={!!temp} onClose={() => setTemp(null)} title={`Senha provisória de ${temp?.name ?? ""}`} description="Passe a senha para a pessoa por um canal seguro. No primeiro login o CRM pede para trocar." width={420} footer={<><Button onClick={() => setTemp(null)}>Cancelar</Button><Button variant="primary" onClick={tp.handleSubmit(async (v) => { if (temp && await attempt(setTempPassword(temp.id, v.password), "Senha provisória definida")) setTemp(null); })}>Definir senha</Button></>}><Field label="Senha provisória" error={tp.formState.errors.password?.message}><Input autoFocus type="text" autoComplete="off" spellCheck={false} {...tp.register("password")} /></Field></Dialog>
     </Section>
   );
 }

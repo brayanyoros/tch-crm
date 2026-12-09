@@ -1,10 +1,11 @@
 import { differenceInCalendarDays, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { REMOTE } from "./supabase/client";
 
-/** Relógio do mock: parte de 22/11/2026 14:32 e anda em tempo real. */
+/** Com Supabase, relógio real. No mock, parte de 22/11/2026 14:32 e anda em tempo real. */
 const BASE = new Date(2026, 10, 22, 14, 32).getTime();
 const LOADED = Date.now();
-export const now = () => new Date(BASE + (Date.now() - LOADED));
+export const now = () => new Date(REMOTE ? Date.now() : BASE + (Date.now() - LOADED));
 export const MIN = 60_000, HOUR = 3_600_000, DAY = 86_400_000;
 export const agoMs = (iso: string) => now().getTime() - new Date(iso).getTime();
 

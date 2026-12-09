@@ -18,6 +18,11 @@ export async function setPassword(password: string): Promise<User> {
   if (REMOTE) return R.setPassword(password);
   await wait(); return { ...me() };
 }
+export async function mustChangePassword() { return REMOTE ? R.mustChangePassword() : false; }
+export async function setTempPassword(id: string, password: string) {
+  if (REMOTE) { ensure("users"); return R.setTempPassword(id, password); }
+  await wait(); ensure("users");
+}
 export const getUserSync = (id: string) => db.users.find((u) => u.id === id && u.active) ?? null;
 export async function updateProfile(patch: Partial<Pick<User, "name" | "photo" | "notify">>) { if (REMOTE) return R.updateProfile(patch); await wait(); Object.assign(me(), patch); changed(); }
 export async function inviteUser(email: string, role: Role) {
@@ -33,5 +38,5 @@ export async function updateUser(id: string, patch: Partial<Pick<User, "role" | 
   if (id === me().id) throw new Error("Você não pode alterar o próprio acesso.");
   Object.assign(db.users.find((u) => u.id === id)!, patch); changed();
 }
-/** Vendedores visíveis para quem está logado. */
-export async function listSellers() { if (!REMOTE) await wait(); const u = me(); return db.users.filter((x) => x.role === "vendedor" && x.active && (can(u, "insights.team") || x.id === u.id)).map((x) => ({ ...x })); }
+/** Quem pode ser responsável por atendimento (qualquer usuário ativo), visível para quem está logado. */
+export async function listSellers() { if (!REMOTE) await wait(); const u = me(); return db.users.filter((x) => x.active && (can(u, "insights.team") || x.id === u.id)).map((x) => ({ ...x })); }

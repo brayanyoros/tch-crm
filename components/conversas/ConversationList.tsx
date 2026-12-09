@@ -34,7 +34,7 @@ export function ConversationList({ q, activeId }: { q: Query<ConversationView[]>
         : <ul className="flex-1 overflow-y-auto">{list.map((v) => (
           <li key={v.id}>
             <Link href={`/conversas/${v.id}${suffix}`} scroll={false} aria-current={v.id === activeId ? "true" : undefined} className={`flex gap-3 border-b px-4 py-3 outline-offset-[-2px] transition-colors ${v.id === activeId ? "bg-sel" : "hover:bg-bg2"}`}>
-              <Initials name={v.contact.name} />
+              <Initials name={v.contact.name} photo={v.contact.photo} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2"><span className={`min-w-0 flex-1 truncate ${v.unread ? "font-semibold" : "font-medium"}`}>{v.contact.name}</span><span className={`t-meta tnum ${v.unread ? "text-alert" : "text-tx2"}`}>{v.last && listTime(v.last.at)}</span></div>
                 <p className={`truncate text-[12.5px] leading-[18px] ${v.unread ? "text-tx" : "text-tx2"}`}>{preview(v)}</p>

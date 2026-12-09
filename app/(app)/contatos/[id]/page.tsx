@@ -57,7 +57,7 @@ export default function ContatoPage() {
           <header className="flex flex-col gap-4 px-4 pb-4 pt-4 md:px-6">
             <Link href="/contatos" className="inline-flex items-center gap-1.5 self-start text-tx2 hover:text-tx"><ArrowLeft size={14} strokeWidth={1.5} aria-hidden />Contatos</Link>
             <div className="flex flex-wrap items-start gap-4">
-              <Initials name={c.name} size={52} />
+              <Initials name={c.name} photo={c.photo} size={52} />
               <div className="min-w-0 flex-1"><h2 className="t-page">{c.name}</h2><p className="t-sec tnum flex flex-wrap items-center gap-x-3">{c.phone && <span className="inline-flex items-center gap-1.5"><ChannelIcon type="whatsapp" size={13} />{c.phone}</span>}{c.instagram && <span className="inline-flex items-center gap-1.5"><ChannelIcon type="instagram" size={13} />{c.instagram}</span>}{c.email && <span>{c.email}</span>}<span>{c.city}</span><span className="inline-flex items-center gap-1.5"><Avatar user={c.owner} size={18} />{c.owner?.name ?? "Sem responsável"}</span></p><div className="mt-2.5"><TagPicker contactId={c.id} tags={c.tags} /></div></div>
               <div className="flex flex-wrap gap-2">{d.conversation && <Button variant="primary" icon={MessageSquare} onClick={() => router.push(`/conversas/${d.conversation!.id}`)}>Abrir conversa</Button>}<Button icon={Plus} onClick={() => setDlg("negocio")}>Negócio</Button><Button icon={CalendarPlus} onClick={() => setDlg("tarefa")}>Tarefa</Button><Dropdown items={menu} trigger={<IconButton icon={MoreHorizontal} label="Mais ações" />} /></div>
             </div>

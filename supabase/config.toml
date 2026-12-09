@@ -63,5 +63,8 @@ verify_jwt = true
 [functions.lgpd]
 verify_jwt = true
 
+[functions.instagram-connect]
+verify_jwt = true
+
 [functions.meta-templates]
 verify_jwt = true

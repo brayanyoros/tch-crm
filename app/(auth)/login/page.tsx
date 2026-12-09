@@ -6,13 +6,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, ChevronDown, Eye, EyeOff } from "lucide-react";
-import { login, requestPasswordLink, setPassword } from "@/lib/data/repositories";
+import { login, mustChangePassword, requestPasswordLink, setPassword } from "@/lib/data/repositories";
 import { REMOTE, sb } from "@/lib/supabase/client";
 import { useApp } from "@/store/app";
 
 const schema = z.object({ email: z.email("Informe um e-mail válido."), password: z.string().min(4, "A senha tem ao menos 4 caracteres.") });
 const reset = schema.pick({ email: true });
-const newPass = z.object({ password: z.string().min(8, "Use ao menos 8 caracteres."), confirm: z.string() }).refine((v) => v.password === v.confirm, { path: ["confirm"], message: "As senhas não conferem." });
+const newPass = z.object({ password: z.string().min(10, "Use ao menos 10 caracteres.").regex(/[a-z]/, "Inclua uma letra minúscula.").regex(/[A-Z]/, "Inclua uma letra maiúscula.").regex(/[0-9]/, "Inclua um número."), confirm: z.string() }).refine((v) => v.password === v.confirm, { path: ["confirm"], message: "As senhas não conferem." });
 /* Só em desenvolvimento ou com NEXT_PUBLIC_DEMO_ACCESS=1. Sem isso, o build descarta esta lista. */
 const DEMO = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_DEMO_ACCESS === "1"
   ? [{ email: "ana@tchexperiencia.com.br", name: "Ana Ribeiro", role: "Vendedora" }, { email: "rafael@tchexperiencia.com.br", name: "Rafael Monteiro", role: "Gestor" }, { email: "brayan@tchexperiencia.com.br", name: "Brayan", role: "Administrador" }]
@@ -40,7 +40,7 @@ function Heading({ title, text }: { title: string; text: string }) {
   return <header className="mb-8"><h1 className="text-[30px] font-semibold leading-9 tracking-[-0.02em]">{title}</h1><p className="mt-2 text-[14px] leading-[22px] text-tx2 [overflow-wrap:anywhere]">{text}</p></header>;
 }
 
-function SignIn({ onForgot }: { onForgot: () => void }) {
+function SignIn({ onForgot, onTemp }: { onForgot: () => void; onTemp: () => void }) {
   const router = useRouter(), signIn = useApp((s) => s.signIn);
   const f = useForm({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } });
   const [show, setShow] = useState(false), [busy, setBusy] = useState(false);
@@ -48,7 +48,7 @@ function SignIn({ onForgot }: { onForgot: () => void }) {
   const enter = async (email: string, password: string) => {
     if (lock.current) return; // bloqueia envio duplicado
     lock.current = true; setBusy(true); f.clearErrors();
-    try { const u = await login(email, password); signIn(u.id); router.push("/insights"); } // segue bloqueado até o redirecionamento
+    try { const u = await login(email, password); if (await mustChangePassword()) return onTemp(); signIn(u.id); router.push("/insights"); } // segue bloqueado até o redirecionamento
     catch (e) { f.setError("root", { message: e instanceof Error ? e.message : "Não foi possível entrar." }); lock.current = false; setBusy(false); }
   };
   const { errors } = f.formState;
@@ -94,7 +94,7 @@ function Forgot({ onBack }: { onBack: () => void }) {
     </>
   );
 }
-function NewPassword({ invite }: { invite: boolean }) {
+function NewPassword({ kind }: { kind: "invite" | "recovery" | "temp" }) {
   const router = useRouter(), signIn = useApp((s) => s.signIn);
   const f = useForm({ resolver: zodResolver(newPass), defaultValues: { password: "", confirm: "" } });
   const { errors, isSubmitting } = f.formState;
@@ -104,7 +104,7 @@ function NewPassword({ invite }: { invite: boolean }) {
   });
   return (
     <>
-      <Heading title={invite ? "Crie sua senha" : "Defina a senha nova"} text="Ela vale para os próximos acessos ao CRM." />
+      <Heading title={{ invite: "Crie sua senha", recovery: "Defina a senha nova", temp: "Troque a senha provisória" }[kind]} text="Mínimo de 10 caracteres, com maiúscula, minúscula e número." />
       <form noValidate method="post" className="flex flex-col gap-5" onSubmit={save}>
         <LoginField label="Senha nova" type="password" autoFocus autoComplete="new-password" readOnly={isSubmitting} error={errors.password?.message} {...f.register("password")} />
         <LoginField label="Repita a senha" type="password" autoComplete="new-password" readOnly={isSubmitting} error={errors.confirm?.message} {...f.register("confirm")} />
@@ -116,7 +116,7 @@ function NewPassword({ invite }: { invite: boolean }) {
 }
 export default function LoginPage() {
   const [forgot, setForgot] = useState(false);
-  const [link, setLink] = useState<"" | "invite" | "recovery">("");
+  const [link, setLink] = useState<"" | "invite" | "recovery" | "temp">("");
   useEffect(() => { // link do e-mail (convite ou recuperação) chega como /login#...&type=...
     const t = new URLSearchParams(location.hash.slice(1)).get("type");
     if (t === "invite" || t === "recovery") setLink(t);
@@ -139,9 +139,9 @@ export default function LoginPage() {
       <section aria-label="Acesso" className="flex min-h-dvh flex-col items-center border-line px-6 pb-6 pt-12 min-[900px]:min-h-0 min-[900px]:border-l">
         <div className="my-auto w-full max-w-[372px]">
           <Image src="/brand/logo-horizontal.png" alt="TCH Experiência" width={640} height={111} priority className="mb-8 min-[900px]:hidden" style={{ width: 184, height: "auto" }} />
-          {link ? <NewPassword invite={link === "invite"} /> : forgot ? <Forgot onBack={() => setForgot(false)} /> : <SignIn onForgot={() => setForgot(true)} />}
+          {link ? <NewPassword kind={link} /> : forgot ? <Forgot onBack={() => setForgot(false)} /> : <SignIn onForgot={() => setForgot(true)} onTemp={() => setLink("temp")} />}
         </div>
-        <footer className="pt-12 text-[12px] leading-4 text-tx2">TCH Experiência · Gestão comercial</footer>
+        <footer className="pt-12 text-[12px] leading-4 text-tx2">TCH Experiência · Gestão comercial · <a href="/politica-de-privacidade" className="underline hover:text-tx">Privacidade</a> · <a href="/exclusao-de-dados" className="underline hover:text-tx">Exclusão de dados</a></footer>
       </section>
     </main>
   );

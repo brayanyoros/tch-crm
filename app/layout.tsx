@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const inter = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-inter" });
 // Meta domain verification is configured through Next metadata.
 export const metadata: Metadata = {
   title: "CRM · TCH Experiência",

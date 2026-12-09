@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CalendarPlus, Info, MessageSquare } from "lucide-react";
 import type { DealView, Settings, Stage, User } from "@/lib/data/types";
 import { duration, HOUR, money, now, pct, plural } from "@/lib/format";
@@ -13,13 +13,14 @@ import { Avatar, Popover, Skeleton } from "@/components/ui";
 import { TaskDialog } from "@/components/tarefas/TaskDialog";
 import { useDrill } from "./parts";
 
-export const CARD = "rounded-[12px] border border-line bg-surface p-5";
+export const CARD = "rounded-card border border-line bg-surface p-6";
+const HATCH = "repeating-linear-gradient(135deg, var(--line2) 0 1px, transparent 1px 5px)";
 export const pct1 = (v: number) => `${(v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 export const days1 = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${v === 1 ? "dia" : "dias"}`;
 const short = (v: number) => (v >= 1000 ? `R$ ${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mil` : money(v));
 
 export function Formula({ children, label }: { children: ReactNode; label: string }) {
-  return <Popover width={300} align="end" trigger={<button type="button" aria-label={`Como é calculado: ${label}`} className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-tx2 hover:bg-sel hover:text-tx"><Info size={14} strokeWidth={1.5} /></button>}><div className="p-3.5 text-[13px] leading-[19px] text-tx3">{children}</div></Popover>;
+  return <Popover width={300} align="end" trigger={<button type="button" aria-label={`Como é calculado: ${label}`} className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-line text-tx2 hover:bg-sel hover:text-tx"><Info size={14} strokeWidth={1.5} /></button>}><div className="p-3.5 text-[13px] leading-[19px] text-tx3">{children}</div></Popover>;
 }
 export function ChangeText({ ch, lowerIsBetter, prevLabel }: { ch: Change | null | undefined; lowerIsBetter?: boolean; prevLabel: string }) {
   if (ch === undefined) return null;
@@ -27,18 +28,17 @@ export function ChangeText({ ch, lowerIsBetter, prevLabel }: { ch: Change | null
   if (ch.kind === "sem_base") return <span className="text-tx2">Sem base comparável em {prevLabel}</span>;
   if (ch.kind === "igual" || Math.round(ch.value * 100) === 0) return <span className="text-tx2">Igual a {prevLabel}</span>;
   const good = (ch.value > 0) !== !!lowerIsBetter;
-  return <span><b className={`font-semibold ${good ? "text-positive" : "text-alert"}`}>{ch.value > 0 ? "+" : "−"}{pct(Math.abs(ch.value))}</b> <span className="text-tx2">vs. {prevLabel}</span></span>;
+  return <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><b className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${good ? "bg-[color-mix(in_srgb,var(--positive)_14%,transparent)] text-positive" : "bg-[color-mix(in_srgb,var(--alert)_14%,transparent)] text-alert"}`}>{ch.value > 0 ? "↑" : "↓"} {pct(Math.abs(ch.value))}</b><span className="text-tx2">vs. {prevLabel}</span></span>;
 }
 /** Card de indicador: valor, comparação, fórmula e acesso aos registros. */
 export function Kpi({ label, value, empty, sub, ch, lowerIsBetter, prevLabel, formula, deals, note, accent }: { label: string; value: ReactNode | null; empty?: string; sub?: ReactNode; ch?: Change | null; lowerIsBetter?: boolean; prevLabel: string; formula: ReactNode; deals?: DealView[]; note?: string; accent?: boolean }) {
   const drill = useDrill();
   return (
-    <article className={`${CARD} relative flex min-w-0 flex-col gap-1`}>
-      {accent && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 bg-gold" />}
+    <article className={`${CARD} @container relative flex min-w-0 flex-col gap-1`}>
       <header className="flex items-center gap-2"><h3 className="flex-1 text-[13px] font-medium text-tx2">{label}</h3><Formula label={label}>{formula}</Formula></header>
       {value === null ? <p className="py-1.5 text-[15px] text-tx2">{empty}</p>
-        : deals ? <button type="button" onClick={() => drill(label, deals, note)} aria-label={`${label}: ver registros`} className="self-start rounded-tag text-left text-[30px] font-semibold leading-9 tracking-[-0.02em] tnum decoration-line2 underline-offset-4 hover:underline">{value}</button>
-        : <p className="text-[30px] font-semibold leading-9 tracking-[-0.02em] tnum">{value}</p>}
+        : deals ? <button type="button" onClick={() => drill(label, deals, note)} aria-label={`${label}: ver registros`} className="self-start rounded-tag text-left text-[28px] font-semibold leading-10 tracking-[-0.02em] tnum @[210px]:text-[36px] decoration-line2 underline-offset-4 hover:underline">{value}</button>
+        : <p className="text-[28px] font-semibold leading-10 tracking-[-0.02em] tnum @[210px]:text-[36px]">{value}</p>}
       {sub && <p className="text-[13px] text-tx2 tnum">{sub}</p>}
       <p className="text-[13px] tnum"><ChangeText ch={ch} lowerIsBetter={lowerIsBetter} prevLabel={prevLabel} /></p>
     </article>
@@ -50,7 +50,7 @@ export const KpiSkeleton = ({ n = 4 }: { n?: number }) => <div role="status" ari
 export function GoalBlock({ gs, won, wonDeals, scope, globalGoal, todayLabel }: { gs: GoalStatus; won: number; wonDeals: DealView[]; scope: "global" | "vendedor" | "suspensa"; globalGoal: number | null; todayLabel: string }) {
   const user = useApp((s) => s.user), drill = useDrill(), edit = can(user, "goals");
   const expected = gs.totalDays ? gs.elapsedDays / gs.totalDays : 0, month = monthName(gs.key);
-  const head = <div className="min-w-0"><p className="text-[13px] font-medium text-tx2">Vendas ganhas em {month}</p><button type="button" onClick={() => drill(`Vendas ganhas em ${month}`, wonDeals, "Negócios marcados como ganhos com fechamento neste mês, até o corte dos dados.")} className="rounded-tag text-left text-[34px] font-semibold leading-10 tracking-[-0.025em] tnum decoration-line2 underline-offset-4 hover:underline">{money(won)}</button><p className="text-[13px] text-tx2 tnum">{plural(wonDeals.length, "negócio")} · até {todayLabel}</p></div>;
+  const head = <div className="min-w-0"><p className="text-[13px] font-medium text-tx2">Vendas ganhas em {month}</p><button type="button" onClick={() => drill(`Vendas ganhas em ${month}`, wonDeals, "Negócios marcados como ganhos com fechamento neste mês, até o corte dos dados.")} className="rounded-tag text-left text-[44px] font-semibold leading-[52px] tracking-[-0.03em] tnum decoration-line2 underline-offset-4 hover:underline">{money(won)}</button><p className="text-[13px] text-tx2 tnum">{plural(wonDeals.length, "negócio")} · até {todayLabel}</p></div>;
   if (scope === "suspensa" || gs.goal === null) return (
     <section aria-label="Meta do mês" className={`${CARD} flex flex-wrap items-center gap-x-10 gap-y-4`}>
       {head}
@@ -74,9 +74,9 @@ export function GoalBlock({ gs, won, wonDeals, scope, globalGoal, todayLabel }: 
         </dl>
       </div>
       <div className="mt-5">
-        <div role="progressbar" aria-label={`Meta: ${pct1(k)} atingido; esperado ${pct1(expected)} pelo calendário`} aria-valuenow={Math.round(k * 100)} aria-valuemin={0} aria-valuemax={100} className="relative h-2 rounded-full bg-surface2">
+        <div role="progressbar" aria-label={`Meta: ${pct1(k)} atingido; esperado ${pct1(expected)} pelo calendário`} aria-valuenow={Math.round(k * 100)} aria-valuemin={0} aria-valuemax={100} className="relative h-3 rounded-full bg-surface2" style={{ backgroundImage: HATCH }}>
           <span className="block h-full rounded-full bg-gold" style={{ width: `${Math.min(1, k) * 100}%` }} />
-          {!gs.ended && <span aria-hidden className="absolute -top-1 h-4 w-0.5 bg-tx" style={{ left: `${expected * 100}%` }} />}
+          {!gs.ended && <span aria-hidden className="absolute -top-1.5 h-6 w-0.5 rounded-full bg-tx" style={{ left: `${expected * 100}%` }} />}
         </div>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-tx2 tnum">
           <span>{gs.ended ? "Sem dias comerciais restantes" : `${plural(gs.daysLeft, "dia comercial restante", "dias comerciais restantes")}${gs.todayCounts ? ", contando hoje" : ", sem contar hoje"}`}</span>
@@ -112,12 +112,14 @@ export function SalesChart({ data, cutoff, hasGoal }: { data: Point[]; cutoff: s
         <div className="h-64" role="img" aria-label={`Vendas acumuladas até ${cutoff}: ${money(last?.realizado ?? 0)}${hasGoal && last?.meta ? `; meta acumulada no mesmo dia: ${money(last.meta)}` : ""}.`}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data} margin={{ top: 12, right: 12, bottom: 0, left: 8 }}>
-              <CartesianGrid stroke="var(--line)" vertical={false} />
+              <defs><linearGradient id="sales-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--gold)" stopOpacity={0.28} /><stop offset="100%" stopColor="var(--gold)" stopOpacity={0} /></linearGradient></defs>
+              <CartesianGrid stroke="var(--line)" vertical={false} strokeDasharray="3 4" />
               <XAxis dataKey="day" tick={axis} tickLine={false} axisLine={{ stroke: "var(--line)" }} interval="preserveStartEnd" minTickGap={24} />
               <YAxis tick={axis} tickLine={false} axisLine={false} width={64} tickFormatter={short} />
               <Tooltip content={Tip} cursor={{ stroke: "var(--line2)" }} />
               {last && <ReferenceLine x={last.day} stroke="var(--line2)" strokeDasharray="2 3" label={{ value: `Dados até ${cutoff}`, position: "insideTopRight", fill: "var(--tx2)", fontSize: 11 }} />}
               {hasGoal && <Line isAnimationActive={false} type="linear" dataKey="meta" name="Meta" stroke="var(--tx2)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} />}
+              <Area isAnimationActive={false} type="stepAfter" dataKey="realizado" stroke="none" fill="url(#sales-fill)" connectNulls={false} legendType="none" tooltipType="none" />
               <Line isAnimationActive={false} type="stepAfter" dataKey="realizado" name="Realizado" stroke="var(--gold)" strokeWidth={2.5} dot={false} connectNulls={false} activeDot={{ r: 4, stroke: "var(--surface)", strokeWidth: 2 }} />
             </ComposedChart>
           </ResponsiveContainer>
@@ -140,7 +142,7 @@ export function CohortFunnel({ steps, n, small, range }: { steps: { stage: Stage
             {i > 0 && <p className="tnum py-0.5 pl-[136px] text-[12px] text-tx2 max-sm:pl-0">{steps[i - 1].deals.length ? `${pct(x.deals.length / steps[i - 1].deals.length)} seguiram (${x.deals.length} de ${steps[i - 1].deals.length})` : "—"}</p>}
             <button type="button" onClick={() => drill(`Chegaram a ${x.stage.name}`, x.deals, `${x.deals.length} de ${n} leads criados em ${range} chegaram a ${x.stage.name}.`)} className="grid w-full grid-cols-[124px_1fr_auto] items-center gap-3 rounded-tag text-left hover:bg-sel">
               <span className="truncate text-[14px]">{x.stage.name}</span>
-              <span className="h-5 overflow-hidden rounded-tag bg-surface2"><span className={`block h-full ${i === steps.length - 1 ? "bg-gold" : "bg-tx2/70"}`} style={{ width: `${(x.deals.length / max) * 100}%`, minWidth: x.deals.length ? 2 : 0 }} /></span>
+              <span className="h-3 overflow-hidden rounded-full" style={{ backgroundImage: HATCH }}><span className={`block h-full rounded-full ${i === steps.length - 1 ? "bg-gold" : "bg-gold/50"}`} style={{ width: `${(x.deals.length / max) * 100}%`, minWidth: x.deals.length ? 2 : 0 }} /></span>
               <span className="t-val min-w-9 text-right">{x.deals.length}</span>
             </button>
           </li>
@@ -158,7 +160,7 @@ export function Distribution({ rows, refLabel }: { rows: { stage: Stage; deals: 
       <p className="mb-3 text-[13px] text-tx2">Negócios abertos em cada etapa em {refLabel}. Não é taxa de conversão.</p>
       <ul className="flex flex-col gap-2">{rows.map((r) => { const v = r.deals.reduce((a, d) => a + d.value, 0); return (
         <li key={r.stage.id}><button type="button" onClick={() => drill(`Abertos em ${r.stage.name}`, r.deals, `Negócios abertos agora em ${r.stage.name} (${refLabel}).`)} className="grid w-full grid-cols-[124px_1fr_auto] items-center gap-3 rounded-tag text-left hover:bg-sel">
-          <span className="truncate text-[14px]">{r.stage.name}</span><span className="h-5 overflow-hidden rounded-tag bg-surface2"><span className="block h-full bg-tx2/70" style={{ width: `${(v / max) * 100}%`, minWidth: v ? 2 : 0 }} /></span><span className="tnum min-w-[116px] text-right text-[13px]"><b className="font-semibold">{r.deals.length}</b> · {money(v)}</span>
+          <span className="truncate text-[14px]">{r.stage.name}</span><span className="h-3 overflow-hidden rounded-full" style={{ backgroundImage: HATCH }}><span className="block h-full rounded-full bg-gold/50" style={{ width: `${(v / max) * 100}%`, minWidth: v ? 2 : 0 }} /></span><span className="tnum min-w-[116px] text-right text-[13px]"><b className="font-semibold">{r.deals.length}</b> · {money(v)}</span>
         </button></li>); })}</ul>
       <p className="mt-3 flex justify-between border-t border-line pt-2.5 text-[14px] tnum"><span className="text-tx2">Total aberto</span><span className="font-semibold">{total.length} · {money(total.reduce((a, d) => a + d.value, 0))}</span></p>
     </div>
@@ -173,7 +175,7 @@ export function LossReasons({ lost, range }: { lost: DealView[]; range: string }
     <div>
       <ul className="flex flex-col gap-2">{groups.map(([k, ds]) => (
         <li key={k}><button type="button" onClick={() => drill(`Perdidos: ${k}`, ds, `${ds.length} de ${lost.length} negócios perdidos em ${range} com o motivo registrado “${k}”.`)} className="grid w-full grid-cols-[124px_1fr_auto] items-center gap-3 rounded-tag text-left hover:bg-sel">
-          <span className="truncate text-[14px]">{k}</span><span className="h-4 overflow-hidden rounded-tag bg-surface2"><span className="block h-full bg-tx2/70" style={{ width: `${(ds.length / max) * 100}%` }} /></span><span className="tnum min-w-[150px] text-right text-[13px]"><b className="font-semibold">{ds.length}</b> · {pct(ds.length / lost.length)} · {money(ds.reduce((a, d) => a + d.value, 0))}</span>
+          <span className="truncate text-[14px]">{k}</span><span className="h-3 overflow-hidden rounded-full" style={{ backgroundImage: HATCH }}><span className="block h-full rounded-full bg-gold/50" style={{ width: `${(ds.length / max) * 100}%` }} /></span><span className="tnum min-w-[150px] text-right text-[13px]"><b className="font-semibold">{ds.length}</b> · {pct(ds.length / lost.length)} · {money(ds.reduce((a, d) => a + d.value, 0))}</span>
         </button></li>))}</ul>
       <p className="mt-3 text-[12.5px] text-tx2">Motivo como foi registrado ao marcar a perda. “Sem retorno” corresponde ao motivo “Sumiu”.</p>
     </div>

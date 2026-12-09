@@ -12,7 +12,7 @@ export interface Tag { id: string; name: string; color: TagColor }
 export interface Product { id: string; name: string; category: string; price: number }
 export interface Stage { id: string; name: string; chance: number }
 export interface Consent { status: "autorizado" | "sem" | "saiu"; date?: string; origin?: string }
-export interface Contact { id: string; name: string; channels: ChannelType[]; phone?: string; instagram?: string; email?: string; city: string; ownerId: string | null; tagIds: string[]; lastContactAt: string; consent: Consent; lists: string[] }
+export interface Contact { id: string; name: string; channels: ChannelType[]; phone?: string; instagram?: string; photo?: string; email?: string; city: string; ownerId: string | null; tagIds: string[]; lastContactAt: string; consent: Consent; lists: string[] }
 export interface Note { id: string; authorId: string; text: string; at: string }
 export interface HistoryEvent { id: string; at: string; text: string; authorId?: string }
 export interface Deal {

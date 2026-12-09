@@ -1,4 +1,5 @@
 "use client";
+import { ConnectInstagram } from "./ConnectInstagram";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowUp } from "lucide-react";
@@ -111,7 +112,7 @@ function TokenDialog({ c, onClose }: { c: Channel; onClose: () => void }) {
 function RemoteChannels() {
   const q = useQuery(getSettings), [dlg, setDlg] = useState<"" | "novo" | Channel>("");
   return (
-    <Section title="Canais" aside={<Button size="sm" variant="primary" icon={Plus} onClick={() => setDlg("novo")}>Adicionar canal</Button>}>
+    <Section title="Canais" aside={<div className="flex gap-2"><ConnectInstagram /><Button size="sm" variant="primary" icon={Plus} onClick={() => setDlg("novo")}>Adicionar canal</Button></div>}>
       <Loaded q={q}>{(s) => s.channels.length === 0
         ? <p className="t-sec rounded-card border border-dashed p-6 text-center">Nenhum canal cadastrado. Adicione o número do WhatsApp Business e a conta do Instagram com os IDs da Meta.</p>
         : <div className="grid gap-4 md:grid-cols-2">{s.channels.map((c) => <article key={c.id} className="flex flex-col rounded-card border p-5">

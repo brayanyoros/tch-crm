@@ -29,6 +29,7 @@ export const EN: Record<string, string> = {
   "Para receber mensagens, cadastre esta URL de retorno no app da Meta, com o mesmo token de verificação definido no Supabase.": "To receive messages, register this callback URL in the Meta app with the same verify token set in Supabase.",
   "ID da conta do Instagram": "Instagram account ID", "ID da página do Facebook (opcional)": "Facebook Page ID (optional)", "Tipo de conexão": "Connection type", "Login Unificado da Meta": "Meta Unified Login", "Via página do Facebook": "Via Facebook Page", "API do Instagram (login do Instagram)": "Instagram API (Instagram login)",
   "Token de acesso (opcional agora)": "Access token (optional for now)", "Sem token o canal fica Pendente e não envia mensagens.": "Without a token the channel stays Pending and cannot send messages.",
+  "Conectar Instagram": "Connect Instagram", "Conectando…": "Connecting…",
   // ficha do lead e itens restantes do menu
   "Perguntar à IA": "Ask AI", "Usuários": "Users", "Produtos": "Products", "Respostas rápidas": "Quick replies", "Modelos do WhatsApp": "WhatsApp templates", "Distribuição": "Lead routing", "Horário e alertas": "Hours and alerts", "Metas": "Goals", "Custos": "Costs",
   "Negócio": "Deal", "Valor do negócio": "Deal value", "Informações": "Details", "Contato": "Contact", "Cidade": "City", "Origem": "Source", "Responsável": "Owner", "+ Adicionar": "+ Add", "Adicionar": "Add", "Próxima ação": "Next action", "Concluir": "Complete", "Editar": "Edit", "Agendar outra": "Schedule another",

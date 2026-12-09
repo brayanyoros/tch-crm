@@ -418,6 +418,11 @@ export async function addChannel(p: NewChannelInput) {
   if (p.token) await rpc("admin_set_channel_token", { p_channel_id: data.id, p_token: p.token });
   await refresh("catalog");
 }
+export async function connectInstagram(code: string) {
+  const r = await edge<{ handle: string }>("instagram-connect", { code });
+  await refresh("catalog");
+  return r;
+}
 export async function setChannelToken(id: string, token: string) {
   await rpc("admin_set_channel_token", { p_channel_id: id, p_token: token });
   const { error } = await sb().from("channels").update({ status: "conectado" }).eq("id", id);

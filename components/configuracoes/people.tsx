@@ -66,7 +66,7 @@ const DIGITS = /^[0-9]{5,30}$/;
 const channelSchema = z.object({
   type: z.enum(["whatsapp", "instagram"]), name: z.string().trim().min(1, "Dê um nome à conta.").max(80), handle: z.string().trim().min(1, "Informe o número ou o perfil.").max(60),
   phoneNumberId: z.string().trim().optional(), wabaId: z.string().trim().optional(), igUserId: z.string().trim().optional(), pageId: z.string().trim().optional(),
-  igApi: z.enum(["instagram_login", "facebook_login"]), token: z.string().trim().optional(),
+  igApi: z.enum(["instagram_login", "facebook_login", "unified_login"]), token: z.string().trim().optional(),
 }).superRefine((v, c) => {
   const need = (k: "phoneNumberId" | "wabaId" | "igUserId", msg: string) => { if (!DIGITS.test(v[k] ?? "")) c.addIssue({ code: "custom", path: [k], message: msg }); };
   if (v.type === "whatsapp") { need("phoneNumberId", "Informe o ID do número (só dígitos)."); need("wabaId", "Informe o ID da conta do WhatsApp Business (só dígitos)."); }
@@ -94,7 +94,7 @@ function NewChannel({ onClose }: { onClose: () => void }) {
             <Field label="ID da conta do Instagram" error={e.igUserId?.message}><Input inputMode="numeric" {...f.register("igUserId")} /></Field>
             <Field label="ID da página do Facebook (opcional)" error={e.pageId?.message}><Input inputMode="numeric" {...f.register("pageId")} /></Field>
           </div>
-          <Field label="Tipo de conexão"><Select options={[{ value: "instagram_login", label: "API do Instagram (login do Instagram)" }, { value: "facebook_login", label: "Via página do Facebook" }]} {...f.register("igApi")} /></Field>
+          <Field label="Tipo de conexão"><Select options={[{ value: "instagram_login", label: "API do Instagram (login do Instagram)" }, { value: "facebook_login", label: "Via página do Facebook" }, { value: "unified_login", label: "Login Unificado da Meta" }]} {...f.register("igApi")} /></Field>
         </>}
         <Field label="Token de acesso (opcional agora)" hint="Sem token o canal fica Pendente e não envia mensagens." error={e.token?.message}><Input type="password" autoComplete="off" {...f.register("token")} /></Field>
       </form>

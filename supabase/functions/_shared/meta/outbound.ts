@@ -16,7 +16,7 @@ export interface ClaimedMessage {
   campaign_id: string | null;
   template_params: unknown;
   recipient: string | null;
-  channel: { type: "whatsapp" | "instagram"; phone_number_id: string | null; waba_id: string | null; ig_user_id: string | null; page_id: string | null; ig_api: "instagram_login" | "facebook_login"; status: string };
+  channel: { type: "whatsapp" | "instagram"; phone_number_id: string | null; waba_id: string | null; ig_user_id: string | null; page_id: string | null; ig_api: "instagram_login" | "facebook_login" | "unified_login"; status: string };
   template: { name: string; language: string; category: string; components: TemplateComponent[]; header?: { format?: string; link?: string } | null } | null;
   media: { id: string; kind: "image" | "audio" | "video" | "document"; mime_type: string | null; file_name: string | null; storage_path: string } | null;
 }
@@ -136,7 +136,7 @@ export function buildInstagram(m: ClaimedMessage, mediaUrl?: string): OutboundRe
   }
   const json: Record<string, unknown> = { recipient: { id: m.recipient }, message };
   if (m.metadata?.tag === "HUMAN_AGENT") Object.assign(json, { messaging_type: "MESSAGE_TAG", tag: "HUMAN_AGENT" });
-  const host = fb ? "graph.facebook.com" : "graph.instagram.com";
+  const host = m.channel.ig_api === "instagram_login" ? "graph.instagram.com" : "graph.facebook.com";
   return { url: `https://${host}/${GRAPH_VERSION}/${owner}/messages`, json };
 }
 

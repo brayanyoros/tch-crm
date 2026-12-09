@@ -387,6 +387,8 @@ export async function deleteCampaignDraft(id: string) {
 
 // ---------------------------------------------------------------- conversas
 export async function markRead(id: string) { await rpc("mark_conversation_read", { p_id: id }); await loadConversations([id]); changed(); }
+/** Abre (ou reaproveita) a conversa de WhatsApp de um contato salvo. */
+export async function startConversation(contactId: string) { const id = await rpc<string>("start_conversation", { p_contact_id: contactId, p_channel: "whatsapp" }); await loadConversations([id]); changed(); return id; }
 export async function markUnread(id: string) { await rpc("mark_conversation_unread", { p_id: id }); await loadConversations([id]); changed(); }
 export async function setClosed(id: string, closed: boolean) { await rpc("set_conversation_closed", { p_id: id, p_closed: closed }); await loadConversations([id]); changed(); }
 export async function deleteConversation(id: string) { await edge("lgpd", { action: "delete_conversation", conversation_id: id }); await refresh("conversations"); }

@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, CalendarPlus, MessageSquare, MoreHorizontal, Plus, Shuffle, Trash2, UserRound } from "lucide-react";
 import { useQuery } from "@/lib/useQuery";
-import { assignContacts, deleteContact, getContact, listSellers, listUsers, setConsent, setTaskDone } from "@/lib/data/repositories";
+import { assignContacts, deleteContact, getContact, listSellers, listUsers, setConsent, setTaskDone, startConversation } from "@/lib/data/repositories";
 import type { DealView } from "@/lib/data/types";
 import { agoMs, dateTime, fmt, money } from "@/lib/format";
 import { can } from "@/lib/permissions";
@@ -59,7 +59,7 @@ export default function ContatoPage() {
             <div className="flex flex-wrap items-start gap-4">
               <Initials name={c.name} photo={c.photo} size={52} />
               <div className="min-w-0 flex-1"><h2 className="t-page">{c.name}</h2><p className="t-sec tnum flex flex-wrap items-center gap-x-3">{c.phone && <span className="inline-flex items-center gap-1.5"><ChannelIcon type="whatsapp" size={13} />{c.phone}</span>}{c.instagram && <span className="inline-flex items-center gap-1.5"><ChannelIcon type="instagram" size={13} />{c.instagram}</span>}{c.email && <span>{c.email}</span>}<span>{c.city}</span><span className="inline-flex items-center gap-1.5"><Avatar user={c.owner} size={18} />{c.owner?.name ?? "Sem responsável"}</span></p><div className="mt-2.5"><TagPicker contactId={c.id} tags={c.tags} /></div></div>
-              <div className="flex flex-wrap gap-2">{d.conversation && <Button variant="primary" icon={MessageSquare} onClick={() => router.push(`/conversas/${d.conversation!.id}`)}>Abrir conversa</Button>}<Button icon={Plus} onClick={() => setDlg("negocio")}>Negócio</Button><Button icon={CalendarPlus} onClick={() => setDlg("tarefa")}>Tarefa</Button><Dropdown items={menu} trigger={<IconButton icon={MoreHorizontal} label="Mais ações" />} /></div>
+              <div className="flex flex-wrap gap-2">{d.conversation ? <Button variant="primary" icon={MessageSquare} onClick={() => router.push(`/conversas/${d.conversation!.id}`)}>Abrir conversa</Button> : c.phone && <Button variant="primary" icon={MessageSquare} onClick={() => void attempt(startConversation(c.id).then((id) => router.push(`/conversas/${id}`)))}>Iniciar conversa</Button>}<Button icon={Plus} onClick={() => setDlg("negocio")}>Negócio</Button><Button icon={CalendarPlus} onClick={() => setDlg("tarefa")}>Tarefa</Button><Dropdown items={menu} trigger={<IconButton icon={MoreHorizontal} label="Mais ações" />} /></div>
             </div>
           </header>
           <Tabs label="Ficha do contato" className="px-4 md:px-6" value={tab} onChange={setTab} tabs={[{ id: "linha", label: "Linha do tempo" }, { id: "negocios", label: "Negócios", count: d.deals.length }, { id: "tarefas", label: "Tarefas", count: d.tasks.length }, { id: "consentimento", label: "Consentimento" }]} />

@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Plus, Trash2, X } from "lucide-react";
-import { createTag, deleteQuickReply, getSettings, listProducts, listQuickReplies, listStages, listTags, listTemplates, saveProduct, saveQuickReply, saveStages, saveTemplate, tagUsage, updateSettings, updateTag } from "@/lib/data/repositories";
+import { createTag, deleteQuickReply, getSettings, listProducts, listQuickReplies, listStages, listTags, listTemplates, saveProduct, saveQuickReply, saveStages, saveTemplate, syncTemplates, tagUsage, updateSettings, updateTag } from "@/lib/data/repositories";
 import type { Product, QuickReply, Stage, Tag as TagT, TagColor, Template } from "@/lib/data/types";
 import { newId } from "@/lib/data/db";
 import { useQuery } from "@/lib/useQuery";
@@ -90,12 +90,13 @@ export function Respostas() {
 }
 export function Modelos() {
   const q = useQuery(listTemplates), [t, setT] = useState<Pick<Template, "name" | "category" | "body"> | null>(null);
+  useEffect(() => { void attempt(syncTemplates()); }, []);
   const cols: Col<Template>[] = [{ key: "n", label: "Nome", render: (x) => <span className="font-medium">{x.name}</span>, sort: (x) => x.name }, { key: "c", label: "Categoria", render: (x) => x.category, sort: (x) => x.category }, { key: "s", label: "Status", sort: (x) => x.status, render: (x) => <span><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Dot tone={x.status === "Aprovado" ? "positive" : x.status === "Rejeitado" ? "alert" : "warning"} />{x.status}</span>{x.reason && <span className="t-meta block text-alert">{x.reason}</span>}</span> }, { key: "b", label: "Texto", render: (x) => <span className="text-tx2">{x.body}</span>, className: "min-w-64 py-2" }];
   const ok = t && /^[a-z0-9_]{3,40}$/.test(t.name) && t.body.trim().length > 9;
   return (
     <Section title="Modelos do WhatsApp" aside={<Button size="sm" variant="primary" icon={Plus} onClick={() => setT({ name: "", category: "Marketing", body: "" })}>Modelo</Button>}>
       <Loaded q={q}>{(l) => <Table caption="Modelos" cols={cols} rows={l} />}</Loaded>
-      {t && <Dialog open onClose={() => setT(null)} title="Novo modelo" description="Segue para análise da Meta antes de poder ser usado." footer={<><Button onClick={() => setT(null)}>Cancelar</Button><Button variant="primary" disabled={!ok} onClick={async () => { if (await attempt(saveTemplate(t), "Modelo enviado para análise")) setT(null); }}>Enviar para análise</Button></>}><div className="grid gap-4 sm:grid-cols-2"><Field label="Nome" hint="Letras minúsculas, números e _"><Input autoFocus value={t.name} onChange={(e) => setT({ ...t, name: e.target.value.toLowerCase().replace(/\s+/g, "_") })} /></Field><Field label="Categoria"><Select options={[{ value: "Marketing", label: "Marketing" }, { value: "Utilidade", label: "Utilidade" }]} value={t.category} onChange={(e) => setT({ ...t, category: e.target.value === "Utilidade" ? "Utilidade" : "Marketing" })} /></Field></div><Field label="Texto" hint="Use {{nome}} e {{produto}} como variáveis."><Textarea rows={5} maxLength={1024} value={t.body} onChange={(e) => setT({ ...t, body: e.target.value })} /></Field></Dialog>}
+      {t && <Dialog open onClose={() => setT(null)} title="Novo modelo" description="Segue para análise da Meta antes de poder ser usado." footer={<><Button onClick={() => setT(null)}>Cancelar</Button><Button variant="primary" disabled={!ok} onClick={async () => { if (await attempt(saveTemplate(t), "Modelo enviado para análise")) setT(null); }}>Enviar para análise</Button></>}><div className="grid gap-4 sm:grid-cols-2"><Field label="Nome" hint="Letras minúsculas, números e _"><Input autoFocus value={t.name} onChange={(e) => setT({ ...t, name: e.target.value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9_]+/g, "_") })} /></Field><Field label="Categoria"><Select options={[{ value: "Marketing", label: "Marketing" }, { value: "Utilidade", label: "Utilidade" }]} value={t.category} onChange={(e) => setT({ ...t, category: e.target.value === "Utilidade" ? "Utilidade" : "Marketing" })} /></Field></div><Field label="Texto" hint="Use {{nome}} e {{produto}} como variáveis."><Textarea rows={5} maxLength={1024} value={t.body} onChange={(e) => setT({ ...t, body: e.target.value })} /></Field></Dialog>}
     </Section>
   );
 }

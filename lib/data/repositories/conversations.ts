@@ -41,6 +41,13 @@ export async function sendMessage(id: string, p: Payload) {
   changed();
 }
 export async function markRead(id: string) { if (REMOTE) { if (find(id).v.unread) await R.markRead(id); return; } const { v } = find(id); if (v.unread) { v.unread = 0; changed(); } }
+export async function startConversation(contactId: string) {
+  if (REMOTE) return R.startConversation(contactId);
+  await wait();
+  let v = db.conversations.find((x) => x.contactId === contactId);
+  if (!v) { v = { id: newId("cv"), contactId, channel: "whatsapp", messages: [], unread: 0, closed: false }; db.conversations.push(v); changed(); }
+  return v.id;
+}
 export async function markUnread(id: string) { if (REMOTE) return R.markUnread(id); await wait(); find(id).v.unread = 1; changed(); }
 export async function setClosed(id: string, closed: boolean) { if (REMOTE) return R.setClosed(id, closed); await wait(); const { v, c } = find(id); ensure("lead.reply", c); v.closed = closed; v.unread = 0; changed(); }
 export async function deleteConversation(id: string) { if (REMOTE) { ensure("lead.delete"); return R.deleteConversation(id); } await wait(); ensure("lead.delete"); db.conversations.splice(db.conversations.indexOf(find(id).v), 1); changed(); }

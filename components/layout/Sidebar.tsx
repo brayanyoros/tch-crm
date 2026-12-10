@@ -27,16 +27,16 @@ export function Sidebar({ compact }: { compact: boolean }) {
   const count = { unread, late };
   return (
     <aside className={`flex h-full flex-col bg-side text-sidetx ${compact ? "w-16" : "w-60"}`}>
-      <div className={`flex h-16 shrink-0 items-center ${compact ? "justify-center" : "px-5"}`}>
-        {compact ? <Image src="/brand/simbolo.png" alt="TCH Experiência" width={160} height={94} priority style={{ width: 34, height: "auto" }} /> : <Image src="/brand/logo-horizontal.png" alt="TCH Experiência" width={640} height={111} priority style={{ width: 168, height: "auto" }} />}
-      </div>
+      <div className={`flex h-20 shrink-0 items-center ${compact ? "justify-center" : "px-3"}`}><span className={`flex items-center justify-center rounded-full bg-[#101010] ${compact ? "size-11" : "h-12 w-full"}`}>
+        {compact ? <Image src="/brand/simbolo.png" alt="TCH Experiência" width={160} height={94} priority style={{ width: 26, height: "auto" }} /> : <Image src="/brand/logo-horizontal.png" alt="TCH Experiência" width={640} height={111} priority style={{ width: 150, height: "auto" }} />}
+      </span></div>
       <div className={compact ? "flex justify-center px-3 pb-4" : "px-3 pb-4"}><AiButton compact={compact} /></div>
-      {!compact && <p className="t-label px-5 pb-2 text-sidetx2">Menu principal</p>}
-      <nav aria-label="Menu principal" className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
+      {!compact && <p className="t-label px-7 pb-2 text-sidetx2">Menu principal</p>}
+      <nav aria-label="Menu principal" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
         {NAV.filter((i) => !i.action || can(user, i.action)).map((i) => {
           const active = path.startsWith("/" + i.href.split("/")[1]), n = i.badge ? count[i.badge] : 0;
           const link = (
-            <Link href={i.href} aria-current={active ? "page" : undefined} onClick={() => set({ mobileNav: false })} className={`relative flex h-9 items-center gap-3 text-[13px] outline-offset-[-2px] transition-colors hover:bg-sidehover ${compact ? "justify-center" : "px-5"} ${active ? "bg-sidehover font-semibold text-sidetx before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-gold" : "text-sidetx2 hover:text-sidetx"}`}>
+            <Link href={i.href} aria-current={active ? "page" : undefined} onClick={() => set({ mobileNav: false })} className={`relative flex items-center gap-3 rounded-full text-[13px] outline-offset-2 transition-colors ${compact ? "mx-auto size-10 justify-center" : "h-10 px-4"} ${active ? "bg-inv font-semibold text-oninv" : "text-sidetx2 hover:bg-sidehover hover:text-sidetx"}`}>
               <i.icon size={17} strokeWidth={1.5} aria-hidden />
               {compact ? <><span className="sr-only">{i.label}</span>{n > 0 && <span className="absolute right-3.5 top-1.5 size-2 rounded-full bg-alert" />}</> : <><span className="flex-1">{i.label}</span><Badge n={n} label={i.badge === "late" ? `${n} atrasadas` : `${n} sem resposta`} /></>}
             </Link>

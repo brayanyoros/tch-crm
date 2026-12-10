@@ -83,14 +83,20 @@ async function loadCatalog() {
 
 async function loadContacts() {
   const [contacts, tags, lists] = await Promise.all([
-    all((a, b) => sb().from("contacts").select("id, name, channels, phone, instagram_username, email, city, owner_id, last_contact_at, consent_status, consent_at, consent_origin").order("id").range(a, b)),
+    all((a, b) => sb().from("contacts").select("id, name, channels, phone, instagram_username, photo_path, email, city, owner_id, last_contact_at, consent_status, consent_at, consent_origin").order("id").range(a, b)),
     all((a, b) => sb().from("contact_tags").select("contact_id, tag_id").order("contact_id").range(a, b)),
     all((a, b) => sb().from("contact_list_members").select("contact_id, contact_lists(name)").order("contact_id").range(a, b)),
   ]);
   const tagMap = new Map<string, string[]>(), listMap = new Map<string, string[]>();
   for (const t of tags) tagMap.set(t.contact_id, [...(tagMap.get(t.contact_id) ?? []), t.tag_id]);
   for (const l of lists) listMap.set(l.contact_id, [...(listMap.get(l.contact_id) ?? []), l.contact_lists?.name].filter(Boolean));
+  const photos = new Map<string, string>(), paths = contacts.map((c) => c.photo_path).filter(Boolean);
+  for (let i = 0; i < paths.length; i += 100) {
+    const { data } = await sb().storage.from("chat-media").createSignedUrls(paths.slice(i, i + 100), 60 * 60 * 6);
+    for (const s of data ?? []) if (s.path && s.signedUrl) photos.set(s.path, s.signedUrl);
+  }
   replace(db.contacts, contacts.map((c): Contact => ({
+    photo: photos.get(c.photo_path),
     id: c.id, name: c.name, channels: (c.channels ?? []) as ChannelType[], phone: c.phone ?? undefined, instagram: c.instagram_username ? `@${c.instagram_username}` : undefined,
     email: c.email ?? undefined, city: c.city ?? "", ownerId: c.owner_id, tagIds: tagMap.get(c.id) ?? [], lastContactAt: c.last_contact_at,
     consent: { status: c.consent_status, date: c.consent_at ?? undefined, origin: c.consent_origin ?? undefined }, lists: listMap.get(c.id) ?? [],
@@ -219,6 +225,17 @@ export async function signIn(email: string, password: string): Promise<User> {
   return me;
 }
 export async function signOut() { live?.unsubscribe(); live = null; await sb().auth.signOut(); }
+/** Link de convite/recuperação: a sessão já veio na URL; só grava a senha nova. */
+export async function setPassword(password: string): Promise<User> {
+  const { error } = await sb().auth.updateUser({ password, data: { must_change_password: false } });
+  if (error) throw new Error(error.code === "same_password" ? "Use uma senha diferente da anterior." : error.code === "weak_password" ? "Senha fraca. Use 10+ caracteres com maiúscula, minúscula e número." : "Link expirado ou inválido. Peça um novo em “Esqueci minha senha”.");
+  const me = await hydrate();
+  if (!me) throw new Error("Seu acesso está desativado. Fale com o administrador.");
+  return me;
+}
+/** Entrou com senha provisória definida pelo admin? */
+export async function mustChangePassword() { const { data } = await sb().auth.getSession(); return !!data.session?.user.user_metadata?.must_change_password; }
+export async function setTempPassword(id: string, password: string) { await edge("admin-users", { action: "password", user_id: id, password }); }
 export async function requestPasswordLink(email: string) {
   await sb().auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${location.origin}/login` }); // mesma resposta exista ou não a conta
 }
@@ -228,7 +245,12 @@ export async function updateProfile(patch: Partial<Pick<User, "name" | "photo" |
   const { data } = await sb().auth.getUser();
   const row: Row = {};
   if (patch.name !== undefined) row.name = patch.name;
-  if (patch.photo !== undefined) row.photo_url = patch.photo;
+  if (patch.photo?.startsWith("blob:")) { // foto escolhida no navegador: sobe para o Storage e guarda o endereço público
+    const blob = await (await fetch(patch.photo)).blob(), path = `${data.user?.id}/${crypto.randomUUID()}`;
+    const { error } = await sb().storage.from("avatars").upload(path, blob, { contentType: blob.type });
+    if (error) throw new Error("Não foi possível enviar a foto. Use JPG, PNG ou WebP de até 2 MB.");
+    row.photo_url = sb().storage.from("avatars").getPublicUrl(path).data.publicUrl;
+  } else if (patch.photo !== undefined) row.photo_url = patch.photo;
   if (patch.notify !== undefined) row.notify = patch.notify;
   const { error } = await sb().from("profiles").update(row).eq("id", data.user?.id ?? "");
   if (error) throw friendly(error);
@@ -242,7 +264,8 @@ export async function updateSettings(patch: Partial<Settings>) {
   if (Object.keys(rest).length) await rpc("update_settings", { p_patch: rest });
   await refresh("catalog");
 }
-export async function saveStages(next: Stage[]) { await rpc("save_stages", { p_stages: next.map((s) => ({ id: s.id || null, name: s.name, chance: s.chance })) }); await refresh("catalog", "deals"); }
+/** Etapa nova chega com id provisório; só ids de verdade (uuid) seguem para o banco. */
+export async function saveStages(next: Stage[]) { await rpc("save_stages", { p_stages: next.map((s) => ({ id: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.id) ? s.id : null, name: s.name, chance: s.chance })) }); await refresh("catalog", "deals"); }
 export async function createTag(name: string, color: TagColor): Promise<Tag> {
   const { data, error } = await sb().from("tags").insert({ name: name.trim(), color }).select("id, name, color").single();
   if (error) throw error.code === "23505" ? new Error("Já existe uma tag com este nome.") : friendly(error);
@@ -364,6 +387,8 @@ export async function deleteCampaignDraft(id: string) {
 
 // ---------------------------------------------------------------- conversas
 export async function markRead(id: string) { await rpc("mark_conversation_read", { p_id: id }); await loadConversations([id]); changed(); }
+/** Abre (ou reaproveita) a conversa de WhatsApp de um contato salvo. */
+export async function startConversation(contactId: string) { const id = await rpc<string>("start_conversation", { p_contact_id: contactId, p_channel: "whatsapp" }); await loadConversations([id]); changed(); return id; }
 export async function markUnread(id: string) { await rpc("mark_conversation_unread", { p_id: id }); await loadConversations([id]); changed(); }
 export async function setClosed(id: string, closed: boolean) { await rpc("set_conversation_closed", { p_id: id, p_closed: closed }); await loadConversations([id]); changed(); }
 export async function deleteConversation(id: string) { await edge("lgpd", { action: "delete_conversation", conversation_id: id }); await refresh("conversations"); }

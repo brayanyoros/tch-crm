@@ -1,5 +1,5 @@
 "use client";
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { CloudOff } from "lucide-react";
 import type { ChannelType, TagColor, User } from "@/lib/data/types";
 import { initials } from "@/lib/format";
@@ -18,13 +18,19 @@ export function Avatar({ user, size = 24 }: { user: Pick<User, "name" | "avatar"
   if (user.photo) return <img src={user.photo} alt={user.name} title={user.name} style={s} className="shrink-0 rounded-full object-cover" />;
   return <span title={user.name} style={{ ...s, ...tagVar(user.avatar) }} className="tint inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold">{initials(user.name)}</span>;
 }
-/** Iniciais neutras de um contato. */
-export const Initials = ({ name, size = 36 }: { name: string; size?: number }) => <span aria-hidden style={{ width: size, height: size, fontSize: size * 0.34 }} className="inline-flex shrink-0 items-center justify-center rounded-full bg-sel font-semibold text-tx3">{initials(name)}</span>;
+/** Foto do contato ou, sem foto, iniciais neutras. */
+export const Initials = ({ name, photo, size = 36 }: { name: string; photo?: string; size?: number }) => photo
+  // eslint-disable-next-line @next/next/no-img-element
+  ? <img src={photo} alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full object-cover" />
+  : <span aria-hidden style={{ width: size, height: size, fontSize: size * 0.34 }} className="inline-flex shrink-0 items-center justify-center rounded-full bg-sel font-semibold text-tx3">{initials(name)}</span>;
 export function ChannelIcon({ type, size = 14 }: { type: ChannelType; size?: number }) {
-  const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round", role: "img" } as const;
+  const id = `ig${useId().replace(/[^\w-]/g, "")}`; // id do degradê por instância: vários ícones na mesma tela
   return type === "whatsapp"
-    ? <svg {...p} className="shrink-0 text-wa" aria-label="WhatsApp"><path d="M3 21l1.7-5A9 9 0 1 1 8 19.3z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.8 0 1.5-.7 1.5-1.4l-2-1-1 .9c-1-.4-2-1.4-2.4-2.4l.9-1-1-2C9.7 8.1 9 8.7 9 9.5z" /></svg>
-    : <svg {...p} className="shrink-0 text-ig" aria-label="Instagram"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.2 6.8h.01" /></svg>;
+    ? <svg width={size} height={size} viewBox="0 0 24 24" fill="#25D366" role="img" className="shrink-0" aria-label="WhatsApp"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.82 14.08c-.25.7-1.43 1.34-1.97 1.42-.5.08-1.15.11-1.85-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.6-.37.8-.37h.57c.18 0 .43-.07.67.51.25.6.85 2.07.92 2.22.08.15.13.32.02.52-.1.2-.15.32-.3.5-.15.18-.31.4-.45.54-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.65-.07.17-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.5.22.57.34.08.12.08.7-.17 1.4z" /></svg>
+    : <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={`url(#${id})`} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" role="img" className="shrink-0" aria-label="Instagram">
+        <defs><linearGradient id={id} x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#FEDA75" /><stop offset=".25" stopColor="#FA7E1E" /><stop offset=".5" stopColor="#D62976" /><stop offset=".75" stopColor="#962FBF" /><stop offset="1" stopColor="#4F5BD5" /></linearGradient></defs>
+        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+      </svg>;
 }
 export const CHANNEL: Record<ChannelType, string> = { whatsapp: "WhatsApp", instagram: "Instagram" };
 export const Badge = ({ n, label }: { n: number; label?: string }) => n > 0 ? <span aria-label={label ?? String(n)} className="tnum inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-alert px-1 text-[10.5px] font-semibold text-onalert">{n}</span> : null;

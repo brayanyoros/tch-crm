@@ -31,7 +31,7 @@ export function LostDialog({ d, onClose }: { d: DealView; onClose: () => void })
 
 const schema = z.object({
   mode: z.enum(["existente", "novo"]), contactId: z.string(), name: z.string(), channel: z.enum(["whatsapp", "instagram"]), handle: z.string(), city: z.string(),
-  productId: z.string().min(1, "Escolha o produto."), value: z.number().positive("Informe o valor."), ownerId: z.string(), stageId: z.string().min(1), tagId: z.string(),
+  productId: z.string().min(1, "Escolha o produto."), value: z.number().positive("Informe o valor."), ownerId: z.string(), stageId: z.string(), tagId: z.string(),
 }).superRefine((v, c) => {
   if (v.mode === "existente" && !v.contactId) c.addIssue({ code: "custom", path: ["contactId"], message: "Escolha um contato." });
   if (v.mode === "novo" && v.name.trim().length < 2) c.addIssue({ code: "custom", path: ["name"], message: "Informe o nome." });
@@ -42,21 +42,21 @@ export function NewDealDialog({ onClose, contactId = "", onCreated }: { onClose:
   const user = useApp((s) => s.user)!;
   const contacts = useQuery(listContacts).data, products = useQuery(listProducts).data, stages = useQuery(listStages).data, tags = useQuery(listTags).data, sellers = useQuery(listSellers).data;
   const [q, setQ] = useState("");
-  const f = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { mode: "existente", contactId, name: "", channel: "whatsapp", handle: "", city: "Teresópolis", productId: "", value: 0, ownerId: user.role === "vendedor" ? user.id : "ana", stageId: "novo", tagId: "" } });
+  const f = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { mode: "existente", contactId, name: "", channel: "whatsapp", handle: "", city: "Teresópolis", productId: "", value: 0, ownerId: user.id, stageId: "", tagId: "" } });
   const { errors, isSubmitting } = f.formState;
   const mode = f.watch("mode"), chosen = contacts?.find((c) => c.id === f.watch("contactId")), channel = f.watch("channel");
   const hits = useMemo(() => (q ? contacts?.filter((c) => norm(c.name + (c.phone ?? "")).includes(norm(q))).slice(0, 5) : []) ?? [], [q, contacts]);
   const save = f.handleSubmit(async (v) => {
     let id = "";
-    const ok = await attempt(createDeal({ ...(v.mode === "existente" ? { contactId: v.contactId } : { newContact: { name: v.name, channel: v.channel, handle: v.handle, city: v.city } }), productId: v.productId, value: v.value, ownerId: v.ownerId, stageId: v.stageId, tagId: v.tagId || undefined }).then((x) => { id = x; }), "Negócio criado");
+    const ok = await attempt(createDeal({ ...(v.mode === "existente" ? { contactId: v.contactId } : { newContact: { name: v.name, channel: v.channel, handle: v.handle, city: v.city } }), productId: v.productId, value: v.value, ownerId: v.ownerId, stageId: v.stageId || stages![0].id, tagId: v.tagId || undefined }).then((x) => { id = x; }), "Negócio criado");
     if (ok) { onCreated?.(id); onClose(); }
   });
   return (
     <Dialog open onClose={onClose} title="Novo negócio" width={540} footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" disabled={isSubmitting} onClick={save}>Criar negócio</Button></>}>
       <div className="flex flex-col gap-2.5">
-        <div className="flex items-center justify-between"><span className="t-label">Contato</span><Segmented label="Tipo de contato" value={mode} onChange={(m) => f.setValue("mode", m)} options={[{ value: "existente", label: "Buscar" }, { value: "novo", label: "Novo" }]} /></div>
+        <div className="flex items-center justify-between"><span className="t-label">Contato</span>{!contactId && <Segmented label="Tipo de contato" value={mode} onChange={(m) => f.setValue("mode", m)} options={[{ value: "existente", label: "Buscar" }, { value: "novo", label: "Novo" }]} />}</div>
         {mode === "existente" ? (
-          chosen ? <div className="field flex items-center gap-2"><span className="flex-1 font-medium">{chosen.name}</span><span className="t-sec">{chosen.phone ?? chosen.instagram}</span><button type="button" className="underline underline-offset-4" onClick={() => f.setValue("contactId", "")}>Trocar</button></div>
+          chosen ? <div className="field flex items-center gap-2"><span className="flex-1 font-medium">{chosen.name}</span><span className="t-sec">{chosen.phone ?? chosen.instagram}</span>{!contactId && <button type="button" className="underline underline-offset-4" onClick={() => f.setValue("contactId", "")}>Trocar</button>}</div>
             : <div><SearchInput autoFocus placeholder="Nome ou telefone" value={q} onChange={(e) => setQ(e.target.value)} />{hits.length > 0 && <ul className="mt-1 rounded-card border">{hits.map((c) => <li key={c.id} className="border-b last:border-0"><button type="button" className="flex w-full justify-between px-3 py-2 text-left hover:bg-bg2" onClick={() => { f.setValue("contactId", c.id, { shouldValidate: f.formState.isSubmitted }); setQ(""); }}><span>{c.name}</span><span className="t-sec">{c.phone ?? c.instagram}</span></button></li>)}</ul>}{q && contacts && !hits.length && <p className="t-sec mt-2">Nenhum contato com “{q}”. Use a opção Novo.</p>}{errors.contactId && <p role="alert" className="t-meta mt-1.5 text-alert">{errors.contactId.message}</p>}</div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">

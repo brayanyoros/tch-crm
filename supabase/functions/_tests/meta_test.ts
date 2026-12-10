@@ -105,6 +105,12 @@ Deno.test("montagem: WhatsApp texto/resposta/modelo e Instagram com HUMAN_AGENT"
   assertEquals(i1.json, { recipient: { id: "U" }, message: { text: "Olá" }, messaging_type: "MESSAGE_TAG", tag: "HUMAN_AGENT" });
   const i2 = buildInstagram(claimed({ channel: { ...igCh, ig_api: "facebook_login" }, recipient: "U", media: { id: "m", kind: "document", mime_type: "application/pdf", file_name: "a.pdf", storage_path: "outbound/c/a.pdf" }, body: null }), "https://signed");
   assertEquals(i2.url, "https://graph.facebook.com/v23.0/PG/messages");
+  const unified = buildInstagram(claimed({
+    channel: { ...igCh, ig_api: "unified_login", page_id: null },
+    recipient: "U",
+  }));
+  assertEquals(unified.url, "https://graph.facebook.com/v23.0/IG/messages");
+  assertEquals(unified.json, { recipient: { id: "U" }, message: { text: "Olá" } });
   assertEquals(i2.json.message, { attachment: { type: "file", payload: { url: "https://signed" } } });
 });
 

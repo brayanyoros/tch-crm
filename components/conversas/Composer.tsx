@@ -1,14 +1,16 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clock, FileText, Lock, Paperclip, X } from "lucide-react";
+import { Clock, FileText, Lock, Mic, Paperclip, Square, X } from "lucide-react";
 import type { Attachment, ConversationView } from "@/lib/data/types";
 import { claimContact, listQuickReplies, listTemplates, sendMessage } from "@/lib/data/repositories";
 import { useQuery } from "@/lib/useQuery";
 import { attempt, toast, useApp } from "@/store/app";
+import { encodeVoice } from "@/lib/audio";
 import { duration, norm, now } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { Button, IconButton, Segmented, Select } from "@/components/ui";
 
+const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 const drafts = new Map<string, string>(); // rascunho por conversa enquanto a aba está aberta
 
 export function WindowBar({ endsAt }: { endsAt?: string }) {
@@ -37,6 +39,28 @@ export function Composer({ v }: { v: ConversationView }) {
   const mayReply = can(user, "lead.reply", { ownerId: v.contact.ownerId });
   const [mode, setMode] = useState<"equipe" | "nota">(mayReply ? "equipe" : "nota");
   const [text, setTextState] = useState(drafts.get(v.id) ?? ""), [file, setFile] = useState<Attachment | null>(null), [hi, setHi] = useState(0), [busy, setBusy] = useState(false);
+  const [canRec, setCanRec] = useState(false);
+  useEffect(() => setCanRec(typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia), []);
+  const [rec, setRec] = useState<{ stop: (save: boolean) => void; t0: number } | null>(null), [, tick] = useState(0);
+  useEffect(() => { if (!rec) return; const i = setInterval(() => tick((x) => x + 1), 500); return () => clearInterval(i); }, [rec]);
+  useEffect(() => () => rec?.stop(false), [rec]);
+  const record = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream), chunks: Blob[] = [], t0 = Date.now();
+      let save = true;
+      mr.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop()); setRec(null);
+        if (!save) return;
+        try {
+          const { blob, name } = await encodeVoice(new Blob(chunks, { type: mr.mimeType }), v.channel);
+          setFile({ type: "audio", name, size: `${Math.max(1, Math.ceil(blob.size / 1024))} KB`, url: URL.createObjectURL(blob), seconds: Math.max(1, Math.round((Date.now() - t0) / 1000)) });
+        } catch { toast("Não consegui preparar o áudio. Tente gravar de novo.", { alert: true }); }
+      };
+      mr.start(); setRec({ t0, stop: (s) => { save = s; if (mr.state !== "inactive") mr.stop(); } });
+    } catch { toast("Não consegui acessar o microfone. Libere a permissão no navegador.", { alert: true }); }
+  };
   const box = useRef<HTMLTextAreaElement>(null), picker = useRef<HTMLInputElement>(null);
   const setText = (t: string) => { drafts.set(v.id, t); setTextState(t); };
   const quick = useQuery(listQuickReplies).data;
@@ -80,8 +104,10 @@ export function Composer({ v }: { v: ConversationView }) {
             {file && mode === "equipe" && <p className="t-meta mb-2 inline-flex items-center gap-1.5 rounded-tag border px-2 py-1"><FileText size={13} strokeWidth={1.5} aria-hidden />{file.name} · {file.size}<button type="button" aria-label="Remover anexo" onClick={() => setFile(null)}><X size={12} /></button></p>}
             <div className="field flex items-end gap-1 p-1" style={{ height: "auto" }}>
               {mode === "equipe" && <IconButton icon={Paperclip} label="Anexar arquivo" onClick={() => picker.current?.click()} />}
+              {mode === "equipe" && canRec && !rec && <IconButton icon={Mic} label="Gravar áudio" onClick={() => void record()} />}
+              {rec && <><IconButton icon={X} label="Cancelar gravação" onClick={() => rec.stop(false)} /><span className="inline-flex items-center gap-2 px-1 text-[13px] tnum"><span aria-hidden className="size-2 animate-pulse rounded-full bg-alert" />Gravando {clock(Date.now() - rec.t0)}</span><IconButton icon={Square} label="Parar e anexar" onClick={() => rec.stop(true)} /></>}
               <input ref={picker} type="file" accept="image/*,audio/*,application/pdf" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
-              <textarea ref={box} rows={1} aria-label={mode === "nota" ? "Nota interna" : "Mensagem"} placeholder={mode === "nota" ? "Só a equipe vê esta nota" : `Responder ${v.contact.name.split(" ")[0]}`} value={text} onChange={(e) => setText(e.target.value)} className="max-h-40 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none [field-sizing:content]"
+              <textarea ref={box} hidden={!!rec} rows={1} aria-label={mode === "nota" ? "Nota interna" : "Mensagem"} placeholder={mode === "nota" ? "Só a equipe vê esta nota" : `Responder ${v.contact.name.split(" ")[0]}`} value={text} onChange={(e) => setText(e.target.value)} className="max-h-40 min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none [field-sizing:content]"
                 onKeyDown={(e) => {
                   if (hits.length) {
                     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setHi((hi + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length); return; }

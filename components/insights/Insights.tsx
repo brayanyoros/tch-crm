@@ -40,6 +40,9 @@ export function Insights({ panel }: { panel: string }) {
   const data: P.PanelData | undefined = q.data && user ? { ...q.data, cur: createdIn(q.data.all, r.cur), prev: createdIn(q.data.all, r.prev), range: r.cur, prevRange: r.prev, rangeText, prevText, compare: f.compare, team, filters: f, me: user } : undefined;
   if (!tabs.some((t) => t.id === panel)) return <EmptyState title="Painel não encontrado" action={<Button onClick={() => router.push("/insights")}>Voltar ao resumo</Button>} />;
   const View = VIEW[panel], [title, sub] = HEAD[panel];
+  const tz = { timeZone: "America/Sao_Paulo" } as const, h = Number(now().toLocaleString("pt-BR", { ...tz, hour: "numeric", hour12: false })) % 24;
+  const day = now().toLocaleDateString("pt-BR", { ...tz, weekday: "long", day: "numeric", month: "long" });
+  const hello = panel === "resumo" && user ? [`${h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, ${user.name.split(" ")[0]}`, day[0].toUpperCase() + day.slice(1)] : null;
   const chips = [
     f.ownerId && { k: "ownerId", label: `Responsável: ${q.data?.sellers.find((s) => s.id === f.ownerId)?.name ?? ""}` }, f.channel && { k: "channel", label: `Canal: ${CHANNELS.find((c) => c.value === f.channel)?.label}` },
     f.productId && { k: "productId", label: `Produto: ${products?.find((p) => p.id === f.productId)?.name ?? ""}` }, f.tagId && { k: "tagId", label: `Tag: ${tags?.find((t) => t.id === f.tagId)?.name ?? ""}` }, f.origin && { k: "origin", label: `Origem: ${f.origin}` },
@@ -54,7 +57,7 @@ export function Insights({ panel }: { panel: string }) {
       <Tabs label="Painéis" className="no-print shrink-0 px-4 md:px-6" tabs={tabs} value={panel} onChange={(id) => router.push(id === "resumo" ? "/insights" : `/insights/${id}`)} />
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-4 pb-14 pt-5 md:px-6">
         <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
-          <div className="min-w-56 flex-1"><h2 className="text-[20px] font-semibold leading-7 tracking-[-0.01em]">{title}</h2><p className="text-[13px] text-tx2">{sub}</p></div>
+          <div className="min-w-56 flex-1"><h2 className="text-[28px] font-semibold leading-9 tracking-[-0.02em]">{hello?.[0] ?? title}</h2><p className="text-[13px] text-tx2">{hello?.[1] ?? sub}</p></div>
           <div className="no-print flex flex-wrap items-center gap-2">
             {f.period === "custom" && <><Input type="date" aria-label="De" className="!w-36" max={f.to} value={f.from} onChange={(e) => e.target.value && patch({ from: e.target.value })} /><Input type="date" aria-label="Até" className="!w-36" min={f.from} value={f.to} onChange={(e) => e.target.value && patch({ to: e.target.value })} /></>}
             <div className="max-w-full overflow-x-auto"><Segmented label="Período" value={f.period} onChange={(period) => patch({ period })} options={PERIODS} /></div>
